@@ -1,11 +1,11 @@
 {
- "ultima_revision_utc": "2026-12-02T21:17:58",
+ "ultima_revision_utc": "2026-12-02T22:18:10",
  "fuentes": [
   {
    "id": "rankia-cashback",
    "nombre": "Rankia: Tarjetas promociones y cashback",
    "resultado": "ok",
-   "nuevos": 0,
+   "nuevos": 3,
    "bloques_pendientes": 0
   },
   {
@@ -19,7 +19,7 @@
    "id": "rankia-bbva",
    "nombre": "Rankia: Cuenta Online BBVA promoción 1.200€",
    "resultado": "ok",
-   "nuevos": 1,
+   "nuevos": 0,
    "bloques_pendientes": 0
   },
   {
@@ -33,7 +33,7 @@
    "id": "rankia-bodega",
    "nombre": "Rankia: Cómo aumentar tus ingresos (experiencia compartida)",
    "resultado": "ok",
-   "nuevos": 7,
+   "nuevos": 3,
    "bloques_pendientes": 0
   }
  ]
