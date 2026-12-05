@@ -1,5 +1,5 @@
 {
- "ultima_revision_utc": "2026-12-05T13:17:54",
+ "ultima_revision_utc": "2026-12-05T13:56:49",
  "fuentes": [
   {
    "id": "rankia-cashback",
@@ -33,7 +33,7 @@
    "id": "rankia-bodega",
    "nombre": "Rankia: Cómo aumentar tus ingresos (experiencia compartida)",
    "resultado": "ok",
-   "nuevos": 3,
+   "nuevos": 0,
    "bloques_pendientes": 0
   }
  ]
