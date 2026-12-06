@@ -1,5 +1,5 @@
 {
- "ultima_revision_utc": "2026-12-06T16:17:57",
+ "ultima_revision_utc": "2026-12-06T17:17:54",
  "fuentes": [
   {
    "id": "rankia-cashback",
@@ -12,7 +12,7 @@
    "id": "rankia-igraal",
    "nombre": "Rankia: Ahorrar con cashback (iGraal y cuentas)",
    "resultado": "ok",
-   "nuevos": 4,
+   "nuevos": 2,
    "bloques_pendientes": 0
   },
   {
@@ -33,7 +33,7 @@
    "id": "rankia-bodega",
    "nombre": "Rankia: Cómo aumentar tus ingresos (experiencia compartida)",
    "resultado": "ok",
-   "nuevos": 2,
+   "nuevos": 7,
    "bloques_pendientes": 0
   }
  ]
