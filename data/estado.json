@@ -1,18 +1,18 @@
 {
- "ultima_revision_utc": "2026-12-09T11:18:00",
+ "ultima_revision_utc": "2026-12-09T12:17:57",
  "fuentes": [
   {
    "id": "rankia-cashback",
    "nombre": "Rankia: Tarjetas promociones y cashback",
    "resultado": "ok",
-   "nuevos": 0,
+   "nuevos": 2,
    "bloques_pendientes": 0
   },
   {
    "id": "rankia-igraal",
    "nombre": "Rankia: Ahorrar con cashback (iGraal y cuentas)",
    "resultado": "ok",
-   "nuevos": 1,
+   "nuevos": 4,
    "bloques_pendientes": 0
   },
   {
