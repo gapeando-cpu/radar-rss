@@ -1,11 +1,11 @@
 {
- "ultima_revision_utc": "2026-12-23T12:17:59",
+ "ultima_revision_utc": "2026-12-23T13:18:00",
  "fuentes": [
   {
    "id": "rankia-cashback",
    "nombre": "Rankia: Tarjetas promociones y cashback",
    "resultado": "ok",
-   "nuevos": 0,
+   "nuevos": 8,
    "bloques_pendientes": 0
   },
   {
