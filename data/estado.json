@@ -1,11 +1,11 @@
 {
- "ultima_revision_utc": "2027-01-02T18:17:55",
+ "ultima_revision_utc": "2027-01-02T19:17:59",
  "fuentes": [
   {
    "id": "rankia-cashback",
    "nombre": "Rankia: Tarjetas promociones y cashback",
    "resultado": "ok",
-   "nuevos": 0,
+   "nuevos": 1,
    "bloques_pendientes": 0
   },
   {
@@ -54,7 +54,7 @@
    "id": "rankia-bodega",
    "nombre": "Rankia: Cómo aumentar tus ingresos (experiencia compartida)",
    "resultado": "ok",
-   "nuevos": 2,
+   "nuevos": 1,
    "bloques_pendientes": 0
   }
  ]
