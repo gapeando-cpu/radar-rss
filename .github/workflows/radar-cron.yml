@@ -79,6 +79,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: python radar.py
 
       - name: Guardar base de datos
@@ -91,3 +93,4 @@ jobs:
             git commit -m "Actualizar estado del radar"
             git push
           )
+
