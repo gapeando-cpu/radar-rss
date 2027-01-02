@@ -34,6 +34,7 @@ INTENTOS_HTTP = 3               # recuperacion automatica ante fallos de descarg
 ESPERA_REINTENTO_S = 5
 MAX_PAGINAS_ATRAS = 5           # paginas hacia atras si hay muchos mensajes nuevos
 SEMILLA_AVISOS = 1              # avisos reales al estrenar una fuente
+UMBRAL_RESUMEN = 3              # mas de estos mensajes nuevos: un solo aviso resumido
 MAX_VISTOS = 3000               # poda del historial por fuente
 
 # ---------------------------------------------------------------- utilidades
@@ -215,6 +216,117 @@ def filtrar_nuevos(db, fuente, pubs):
     return nuevos, es_primera
 
 
+# --------------------------------------------------------- resumen con IA
+
+# Carlos (2026-01-02): si un hilo trae mas de UMBRAL_RESUMEN mensajes nuevos,
+# llega un solo aviso con un resumen en vez de todos los mensajes enteros.
+# Se usa la misma IA que los demas bots: Gemini (AI Studio) y, si falla la
+# cuota, Groq. Si ninguna responde, se mandan los mensajes completos como
+# siempre: el aviso no se pierde nunca.
+
+MODELOS_GEMINI = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]
+MODELO_GROQ = "openai/gpt-oss-120b"
+
+INSTRUCCION_RESUMEN = (
+    "Resume en español los mensajes nuevos de un foro de finanzas personales. "
+    "Frases cortas y directas. Conserva TODOS los datos útiles: importes, "
+    "porcentajes, condiciones, requisitos, plazos y fechas límite. Si hay varias "
+    "opiniones, separa lo que es dato objetivo de lo que es opinión. No inventes "
+    "nada que no esté en los mensajes. No incluyas enlaces, ni nombres de usuario, "
+    "ni fechas de publicación, ni direcciones de correo. Devuelve solo el resumen, "
+    "sin saludos ni títulos, en texto plano de Telegram (nada de markdown), "
+    "con viñetas que empiecen por \u2022 y un máximo de 1200 caracteres."
+)
+
+
+def _json_http(url, cuerpo, cabeceras_extra):
+    """POST JSON con reintentos; devuelve el objeto decodificado."""
+    datos = json.dumps(cuerpo).encode("utf-8")
+    cabeceras = dict(CABECERAS)
+    cabeceras["Content-Type"] = "application/json"
+    cabeceras.update(cabeceras_extra)
+    ultimo = None
+    for intento in range(INTENTOS_HTTP):
+        try:
+            req = urllib.request.Request(url, data=datos, headers=cabeceras)
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read().decode("utf-8", "replace"))
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
+            ultimo = exc
+            if intento < INTENTOS_HTTP - 1:
+                time.sleep(ESPERA_REINTENTO_S * (intento + 1))
+    raise RuntimeError(f"sin respuesta tras {INTENTOS_HTTP} intentos: {ultimo}")
+
+
+def _resumen_gemini(prompt, clave):
+    """Gemini por REST (sin dependencias): prueba los modelos de la casa."""
+    for modelo in MODELOS_GEMINI:
+        url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+               + modelo + ":generateContent?key=" + urllib.parse.quote(clave))
+        cuerpo = {"contents": [{"parts": [{"text": prompt}]}],
+                  "generationConfig": {"temperature": 0.2}}
+        try:
+            datos = _json_http(url, cuerpo, {})
+        except Exception as exc:
+            print(f"Gemini no disponible: {modelo} ({type(exc).__name__})")
+            continue
+        try:
+            partes = datos["candidates"][0]["content"]["parts"]
+            texto = "".join(p.get("text", "") for p in partes).strip()
+        except (KeyError, IndexError, TypeError):
+            texto = ""
+        if texto:
+            print("Resumen generado con " + modelo)
+            return texto
+        print(f"Gemini sin texto util: {modelo}")
+    return None
+
+
+def _resumen_groq(prompt, clave):
+    """Groq como respaldo (misma clave que el resto de bots de Carlos)."""
+    cuerpo = {"model": MODELO_GROQ,
+              "messages": [{"role": "user", "content": prompt}],
+              "temperature": 0.2}
+    datos = _json_http("https://api.groq.com/openai/v1/chat/completions", cuerpo,
+                       {"Authorization": "Bearer " + clave})
+    try:
+        return (datos["choices"][0]["message"]["content"] or "").strip() or None
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def resumir_mensajes(pubs):
+    """Resumen de los mensajes nuevos, o None si la IA no esta disponible."""
+    cuerpos = []
+    for pub in pubs:
+        cuerpo = quitar_emails(pub["texto"] or "").strip()
+        if cuerpo:
+            cuerpos.append(cuerpo)
+    if not cuerpos:
+        return None
+    prompt = (INSTRUCCION_RESUMEN + "\n\nMensajes nuevos:\n\n"
+              + "\n\n".join(f"[{i}] {c}" for i, c in enumerate(cuerpos, 1)))
+    clave_gemini = os.environ.get("GEMINI_API_KEY", "").strip()
+    if clave_gemini:
+        try:
+            texto = _resumen_gemini(prompt, clave_gemini)
+            if texto:
+                return texto
+        except Exception as exc:
+            print(f"Resumen con Gemini fallido ({type(exc).__name__})")
+    clave_groq = os.environ.get("GROQ_API_KEY", "").strip()
+    if clave_groq:
+        try:
+            texto = _resumen_groq(prompt, clave_groq)
+            if texto:
+                print("Resumen generado con Groq")
+                return texto
+        except Exception as exc:
+            print(f"Resumen con Groq fallido ({type(exc).__name__})")
+    print("AVISO: sin resumen de IA; se mandan los mensajes completos")
+    return None
+
+
 # --------------------------------------------------------------- rankia
 
 RE_ARTICULO = re.compile(
@@ -319,10 +431,18 @@ def enviar_avisos_rankia(fuente, pubs, es_estreno=False, db=None):
     """Un solo aviso por hilo y revision: los mensajes nuevos van juntos,
     separados, y sin enlace (preferencia de Carlos). El texto de cada
     mensaje va completo, pero sin la cabecera 'autor · fecha' ni emails
-    (preferencia de Carlos del 2026-11-20)."""
+    (preferencia de Carlos del 2026-11-20). Con mas de UMBRAL_RESUMEN
+    mensajes nuevos va un solo resumen (peticion de Carlos del 2026-01-02);
+    si la IA falla, se mandan completos."""
     cabecera = f"📡 {fuente['nombre']}"
     if es_estreno:
         cabecera += " (primer aviso del radar)"
+    elif len(pubs) > UMBRAL_RESUMEN:
+        resumen = resumir_mensajes(pubs)
+        if resumen:
+            cabecera += f" · resumen de {len(pubs)} mensajes nuevos"
+            return enviar_agrupado(cabecera, [resumen], db=db,
+                                   fuente_id=fuente["id"])
     bloques = []
     for pub in pubs:
         cuerpo = pub["texto"] or "(mensaje sin texto, quizas solo imagen)"
@@ -530,3 +650,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
